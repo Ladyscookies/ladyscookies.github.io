@@ -670,6 +670,9 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   const t = new Date(); t.setDate(t.getDate()+1);
   // Calendrier : lundi, mardi et jours passés grisés ; heures selon le jour
   const LEAD = 150; // minutes : commande au minimum 2h30 à l'avance
+  // DÉLAI SPÉCIAL : pour une date, délai minimum en minutes (sinon 2h30)
+  const LEAD_JOUR = { "2026-11-28": 90 };
+  const leadFor = iso => (iso && LEAD_JOUR[iso]) || LEAD;
   const OPEN = new Date(2026,9,31); // pas de commande avant le samedi 31/10/2026
   const tom = new Date(); tom.setHours(0,0,0,0); if(tom < OPEN) tom.setTime(OPEN.getTime()); // premier jour proposé
   const maxD = new Date(tom); maxD.setDate(maxD.getDate()+60);
@@ -718,7 +721,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   const slotTime = (iso,x)=>{ const [d,m,y]=[+iso.slice(8,10),+iso.slice(5,7)-1,+iso.slice(0,4)]; return new Date(y,m,d,+x.slice(0,2),+x.slice(3,5)).getTime(); };
   const slotLabel = x=>{ const h=+x.slice(0,2); if(x==="24:00") return "Minuit"; if(h>=24) return (h-24)+"h"+x.slice(3)+" (nuit)"; return x.replace(":","h"); };
   function openSlots(iso){
-    const d=new Date(iso+"T12:00:00"), limit=Date.now()+LEAD*60000, c=COMPLET[iso];
+    const d=new Date(iso+"T12:00:00"), limit=Date.now()+leadFor(iso)*60000, c=COMPLET[iso];
     const l = mode()==="livraison" ? LIVRAISON_DES[iso] : null;
     if(c==="complet" || l==="complet") return [];
     let s=slots(d.getDay(), iso); if(l && s.length && l>s[0] && l<=s[s.length-1] && !s.includes(l)) s=[...s,l].sort();
@@ -822,7 +825,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     if(!$("heure").value) miss.push("l'heure souhaitée");
     if(!payVal()) miss.push("le moyen de paiement");
     else if(payVal()==="Carte bancaire" && CARTE_OFF.includes($("date").value)){ err.textContent="Le paiement par carte bancaire n'est pas disponible pour cette date. Choisis espèces, virement ou PayPal."; err.hidden=false; return; }
-    else if($("date").value && slotTime($("date").value,$("heure").value) < Date.now()+LEAD*60000){
+    else if($("date").value && slotTime($("date").value,$("heure").value) < Date.now()+leadFor($("date").value)*60000){
       err.textContent="Il faut commander au minimum 2h30 à l'avance. Choisis un créneau plus tard."; err.hidden=false; drawCal(); fillSlots(); return;
     }
     if(miss.length){ err.textContent="Il manque : "+miss.join(", ")+"."; err.hidden=false; return; }
