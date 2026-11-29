@@ -877,8 +877,8 @@ Total : ${eur(T.total)}${T.feeTxt==="Sur demande"?" + livraison à confirmer":""
     // Carte fidélité après la commande
     (function(telN, sub){
       var box=$("doneFid"), st=$("doneStamps"), msg=$("doneFidMsg"), cb='lcDone'+Date.now(), s=document.createElement('script');
-      window[cb]=function(d){ try{delete window[cb];}catch(x){} s.remove(); if(!d||!d.ok) return;
-        var n=Math.min(Number(d.tampons)||0,10), plus=(sub>=10 && n<10), h='';
+      window[cb]=function(d){ try{delete window[cb];}catch(x){} s.remove(); if(!d) return;
+        var n=Math.min(d.ok ? (Number(d.tampons)||0) : 0,10), plus=(sub>=10 && n<10), h='';
         for(var i=1;i<=10;i++){ h+= i<=n ? '<div class="stamp on">🍪</div>' : (plus && i===n+1 ? '<div class="stamp next">+1</div>' : (i===10?'<div class="stamp gift">🎁</div>':'<div class="stamp"></div>')); }
         st.innerHTML=h;
         msg.textContent = n>=10 ? '🎁 Tu as 10 tampons : ton Hot Cookie t\'attend !' : (plus ? n+'/10 tampons · +1 tampon dès que ta commande est validée 🍪' : n+'/10 tampons · 1 tampon par commande de 10 € ou plus');
