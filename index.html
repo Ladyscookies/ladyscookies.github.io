@@ -408,7 +408,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
           <p class="note" id="retraitNote">L'adresse exacte du retrait à Boissy-Saint-Léger t'est communiquée à la confirmation.</p>
           <div class="two">
             <div class="field" style="grid-column:1/-1"><span class="lbl">Date souhaitée</span><input id="date" type="hidden"><div class="cal" id="cal" aria-label="Choisir une date"></div></div>
-            <div class="field"><label for="heure">Heure souhaitée</label><select id="heure" disabled><option value="">Choisis d'abord une date</option></select><p class="slot-hint" id="slotHint">Mer. → ven. : 20h30 – 23h · sam. et dim. : 9h – minuit</p></div>
+            <div class="field"><label for="heure">Heure souhaitée</label><select id="heure" disabled><option value="">Choisis d'abord une date</option></select><p class="slot-hint" id="slotHint">Du mercredi au vendredi : de 20h30 à 23h.<br>Samedi et dimanche : de 9h à minuit.<br>Fermé le lundi et le mardi.</p></div>
             <p class="lead-note" style="grid-column:1/-1">Commande au minimum 2h30 à l'avance : les créneaux trop proches ne sont pas proposés.</p>
           </div>
           <div class="field"><span class="lbl">Moyen de paiement</span>
@@ -436,7 +436,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
           <p class="note">Prix en euros. TVA non applicable, art. 293 B du CGI.</p>
           <label class="cgv-ok"><input type="checkbox" id="cgvOk"> <span>J'ai lu et j'accepte les <a href="cgv.html" target="_blank" rel="noopener">conditions générales de vente</a>. Mes cookies étant frais et préparés à la demande, je n'ai pas de droit de rétractation (art. L221-28 du Code de la consommation).</span></label>
           <p class="err" id="err" hidden></p>
-          <button class="btn btn-main" type="submit" id="sendBtn">Commande avec obligation de paiement</button>
+          <button class="btn btn-main" type="submit" id="sendBtn">Commandez</button>
           <p class="note">Tu reçois un SMS dès que Lady's Cookies confirme ta commande et sa disponibilité, puis un SMS de rappel la veille à 17h si tu commandes au moins un jour à l'avance.</p>
         </aside>
       </form>
@@ -466,7 +466,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
         <div><h3>Retrait</h3><p>À Boissy-Saint-Léger. L'adresse exacte et le créneau te sont confirmés avec ta commande.</p></div>
         <div><h3>Livraison</h3>
           <table>
-            <tr><td>Limeil-Brévannes, Créteil, Villeneuve-Saint-Georges, Valenton</td><td>5 €</td></tr>
+            <tr><td>Limeil-Brévannes, Créteil, Villeneuve-Saint-Georges, Valenton, Bonneuil-sur-Marne</td><td>5 €</td></tr>
             <tr><td>Autres villes du Val-de-Marne (hors Boissy : retrait)</td><td>7 €</td></tr>
             <tr><td>Villecresnes, Montgeron, Crosne</td><td>7 €</td></tr>
             <tr><td>Vigneux-sur-Seine, Servon, Brie-Comte-Robert</td><td>10 €</td></tr>
@@ -681,7 +681,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   });
 
   const ZONES = [
-    {g:"Val-de-Marne (94)",v:"Limeil-Brévannes",fee:5},{g:"Val-de-Marne (94)",v:"Créteil",fee:5},{g:"Val-de-Marne (94)",v:"Villeneuve-Saint-Georges",fee:5},{g:"Val-de-Marne (94)",v:"Valenton",fee:5},
+    {g:"Val-de-Marne (94)",v:"Limeil-Brévannes",fee:5},{g:"Val-de-Marne (94)",v:"Créteil",fee:5},{g:"Val-de-Marne (94)",v:"Villeneuve-Saint-Georges",fee:5},{g:"Val-de-Marne (94)",v:"Valenton",fee:5},{g:"Val-de-Marne (94)",v:"Bonneuil-sur-Marne",fee:5},
     {g:"Val-de-Marne (94)",v:"Autre ville du 94 (hors Boissy)",fee:7},
     {g:"Val-de-Marne (94)",v:"Villecresnes",fee:7},
     {g:"Essonne (91)",v:"Montgeron",fee:7},{g:"Essonne (91)",v:"Crosne",fee:7},{g:"Essonne (91)",v:"Vigneux-sur-Seine",fee:10},
@@ -898,7 +898,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
       try{
         await fetch(ORDER_WEBHOOK,{method:"POST",mode:"no-cors",body:new URLSearchParams(data)});
       }catch(x){
-        btn.disabled=false; btn.textContent="Commande avec obligation de paiement";
+        btn.disabled=false; btn.textContent="Commandez";
         err.textContent="La commande n'a pas pu partir. Vérifie ta connexion internet puis réessaie.";
         err.hidden=false; return;
       }
@@ -929,7 +929,7 @@ Total : ${eur(T.total)}${T.feeTxt==="Sur demande"?" + livraison à confirmer":""
     $("orderForm").hidden=true; $("donePanel").hidden=false; $("donePanel").focus();
     $("donePanel").scrollIntoView({behavior:"smooth",block:"start"});
     cart=[]; save(); render();
-    btn.disabled=false; btn.textContent="Commande avec obligation de paiement";
+    btn.disabled=false; btn.textContent="Commandez";
   });
 
   $("newOrder").onclick=()=>{
