@@ -325,14 +325,17 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     card.hidden=false;
   }
   f.addEventListener('submit', function(e){
-    e.preventDefault(); err.hidden=true;
+    e.preventDefault(); err.hidden=true; card.hidden=true;
     var tel=t.value.replace(/\D/g,'');
+    if(tel.indexOf('0033')===0) tel=tel.slice(4); else if(tel.length===11 && tel.indexOf('33')===0) tel=tel.slice(2);
+    if(tel.length===9) tel='0'+tel;
     if(!/^0[67]\d{8}$/.test(tel)){ err.textContent='Entre un numéro de portable valide (06 ou 07, 10 chiffres).'; err.hidden=false; return; }
     try{ localStorage.setItem('lc_fid_tel', tel); }catch(e){}
-    btn.disabled=true; btn.textContent='Chargement…';
+    t.value=tel; btn.disabled=true; btn.textContent='Chargement…';
     var cb='lcFid'+Date.now(), s=document.createElement('script'), done=false;
     function end(ok,d){ if(done) return; done=true; try{delete window[cb];}catch(x){} s.remove(); btn.disabled=false; btn.textContent='Voir ma carte';
-      if(ok && d && d.ok) draw(Number(d.tampons)||0); else { err.textContent='Impossible de charger ta carte pour le moment. Réessaie dans un instant.'; err.hidden=false; } }
+      // Numéro sans commande : le serveur répond quand même -> on affiche la carte vide (0 tampon)
+      if(ok && d) draw(d.ok ? (Number(d.tampons)||0) : 0); else { err.textContent='Impossible de charger ta carte pour le moment. Réessaie dans un instant.'; err.hidden=false; } }
     window[cb]=function(d){ end(true,d); };
     s.onerror=function(){ end(false); }; setTimeout(function(){ end(false); },15000);
     s.src=API+'?tel='+encodeURIComponent(tel)+'&callback='+cb; document.body.appendChild(s);
