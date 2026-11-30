@@ -436,7 +436,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
           <p class="note">Prix en euros. TVA non applicable, art. 293 B du CGI.</p>
           <label class="cgv-ok"><input type="checkbox" id="cgvOk"> <span>J'ai lu et j'accepte les <a href="cgv.html" target="_blank" rel="noopener">conditions générales de vente</a>. Mes cookies étant frais et préparés à la demande, je n'ai pas de droit de rétractation (art. L221-28 du Code de la consommation).</span></label>
           <p class="err" id="err" hidden></p>
-          <button class="btn btn-main" type="submit" id="sendBtn">Commander et payer</button>
+          <button class="btn btn-main" type="submit" id="sendBtn">Commandez</button>
           <p class="note">Tu reçois un SMS dès que Lady's Cookies confirme ta commande et sa disponibilité, puis un SMS de rappel la veille à 17h si tu commandes au moins un jour à l'avance.</p>
         </aside>
       </form>
@@ -898,7 +898,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
       try{
         await fetch(ORDER_WEBHOOK,{method:"POST",mode:"no-cors",body:new URLSearchParams(data)});
       }catch(x){
-        btn.disabled=false; btn.textContent="Commander et payer";
+        btn.disabled=false; btn.textContent="Commandez";
         err.textContent="La commande n'a pas pu partir. Vérifie ta connexion internet puis réessaie.";
         err.hidden=false; return;
       }
@@ -929,7 +929,7 @@ Total : ${eur(T.total)}${T.feeTxt==="Sur demande"?" + livraison à confirmer":""
     $("orderForm").hidden=true; $("donePanel").hidden=false; $("donePanel").focus();
     $("donePanel").scrollIntoView({behavior:"smooth",block:"start"});
     cart=[]; save(); render();
-    btn.disabled=false; btn.textContent="Commander et payer";
+    btn.disabled=false; btn.textContent="Commandez";
   });
 
   $("newOrder").onclick=()=>{
