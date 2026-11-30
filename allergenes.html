@@ -17,6 +17,8 @@
 .drawer a:last-child{border-bottom:0}
 .min-note{font-size:.85rem;color:var(--muted);margin:0}
 .min-note.warn{color:var(--accent);font-style:italic;font-family:var(--serif)}
+nav a{white-space:nowrap}
+@media (max-width:900px){.menu-btn{display:inline-flex}.bar{gap:10px}.bar .logo{margin-right:auto}nav .hide-sm{display:none}}
 </style>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
@@ -252,8 +254,8 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     <a class="logo" href="./" aria-label="Lady's Cookies, accueil"><img src="/img/logo-ladys-cookies.webp" alt="Lady's Cookies" width="440" height="180"></a>
     <nav>
       <a class="hide-sm" href="./#cookies">La carte</a>
-      <a class="hide-sm" href="conservation.html">Conservation</a>
-      <a class="hide-sm" href="allergenes.html">Allergènes</a>
+      <a class="hide-sm" href="qui-sommes-nous.html">Qui sommes-nous</a>
+      <a class="hide-sm" href="evenements.html">Événements</a>
       <a class="hide-sm" href="ma-carte.html">Fidélité</a>
       <a class="hide-sm" href="./#infos">Infos</a>
       <a class="cartpill" href="./#commander">Commander</a>
@@ -290,11 +292,11 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   <div class="wrap">
     <span class="logo"><img src="/img/logo-ladys-cookies.webp" loading="lazy" alt="Lady's Cookies" width="440" height="180"></span>
     <span>Fait maison · Boissy-Saint-Léger (94)</span>
-    <span class="foot-links"><a href="mentions-legales.html">Mentions légales</a><a href="cgv.html">CGV</a></span>
+    <span class="foot-links"><a href="qui-sommes-nous.html">Qui sommes-nous</a><a href="evenements.html">Événements</a><a href="conservation.html">Conservation</a><a href="allergenes.html">Allergènes</a><a href="mentions-legales.html">Mentions légales</a><a href="cgv.html">CGV</a></span>
   </div>
 </footer>
 <div class="drawer-bg" id="drawerBg"></div>
-<nav class="drawer" id="drawer" aria-label="Menu" aria-hidden="true"><button class="close" type="button" aria-label="Fermer le menu" id="drawerClose">×</button><img src="/img/logo-ladys-cookies.webp" alt="Lady's Cookies"><a href="./#cookies">La carte</a><a href="./#commander">Commander</a><a href="ma-carte.html">Ma carte fidélité</a><a href="conservation.html">Conservation</a><a href="allergenes.html">Allergènes</a><a href="./#infos">Infos pratiques</a><a href="mentions-legales.html">Mentions légales</a><a href="cgv.html">CGV</a></nav>
+<nav class="drawer" id="drawer" aria-label="Menu" aria-hidden="true"><button class="close" type="button" aria-label="Fermer le menu" id="drawerClose">×</button><img src="/img/logo-ladys-cookies.webp" alt="Lady's Cookies"><a href="./#cookies">La carte</a><a href="./#commander">Commander</a><a href="qui-sommes-nous.html">Qui sommes-nous</a><a href="evenements.html">Événements</a><a href="ma-carte.html">Ma carte fidélité</a><a href="conservation.html">Conservation</a><a href="allergenes.html">Allergènes</a><a href="./#infos">Infos pratiques</a><a href="mentions-legales.html">Mentions légales</a><a href="cgv.html">CGV</a></nav>
 <script>(function(){var d=document.getElementById('drawer'),b=document.getElementById('drawerBg'),o=document.getElementById('menuBtn');function s(v){d.classList.toggle('open',v);b.classList.toggle('open',v);o.setAttribute('aria-expanded',v);d.setAttribute('aria-hidden',!v);}o.onclick=function(){s(true)};b.onclick=function(){s(false)};document.getElementById('drawerClose').onclick=function(){s(false)};d.querySelectorAll('a').forEach(function(x){x.addEventListener('click',function(){s(false)})});document.addEventListener('keydown',function(e){if(e.key==='Escape')s(false)});})();</script>
 </body>
 </html>
