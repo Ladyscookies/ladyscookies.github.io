@@ -583,7 +583,7 @@ var EVENTS = [
       +(e.lien?'<a class="btn btn-ghost" href="'+esc(e.lien)+'" target="_blank" rel="noopener">Infos</a>':'')+'</article>';
   }).join("");
   // Données structurées pour Google (événements)
-  var ld=list.map(function(e){return {"@context":"https://schema.org","@type":"Event","name":e.nom+" · Lady's Cookies","startDate":e.debut,"endDate":e.fin||e.debut,"eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","name":e.lieu,"address":e.lieu},"organizer":{"@type":"Organization","name":"Lady's Cookies","url":"https://ladyscookies.fr/"}}});
+  var ld=list.map(function(e){return {"@context":"https://schema.org","@type":"Event","name":e.nom+" · Lady's Cookies","description":e.description||("Retrouvez le stand Lady's Cookies : cookies faits maison, préparés à Boissy-Saint-Léger. "+e.nom+", "+e.lieu+"."),"image":[e.image||"https://ladyscookies.fr/og-image.jpg"],"startDate":e.debut,"endDate":e.fin||e.debut,"eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","name":e.lieu,"address":e.lieu},"offers":{"@type":"Offer","url":"https://ladyscookies.fr/evenements.html","price":"0","priceCurrency":"EUR","availability":"https://schema.org/InStock","validFrom":today},"performer":{"@type":"Organization","name":"Lady's Cookies","url":"https://ladyscookies.fr/"},"organizer":{"@type":"Organization","name":"Lady's Cookies","url":"https://ladyscookies.fr/"}}});
   var s=document.createElement("script"); s.type="application/ld+json"; s.textContent=JSON.stringify(ld); document.head.appendChild(s);
 })();
 </script>
