@@ -172,6 +172,17 @@ section{padding-block:72px}
 .promo-go{margin-top:6px;background:var(--accent);color:var(--accent-fg);border:0;border-radius:2px;padding:14px 18px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;font-weight:500;cursor:pointer}
 .promo-later{background:none;border:0;color:var(--muted);font-size:.85rem;text-decoration:underline;cursor:pointer;padding:4px}
 @media (prefers-reduced-motion:reduce){.promo-bg,.promo{transition:none}}
+/* Suspense avant la révélation des éditions */
+.teaser{margin:0 0 40px;border:2px solid var(--accent);border-radius:6px;background:var(--surface);padding:28px 20px;text-align:center;display:grid;gap:14px;justify-items:center}
+.teaser-tag{background:var(--accent);color:var(--accent-fg);font-family:var(--serif);font-style:italic;font-size:1rem;padding:6px 14px;border-radius:2px}
+.teaser h3{font-family:var(--serif);font-weight:500;font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.15;color:var(--accent);margin:0;text-wrap:balance}
+.teaser p{margin:0;color:var(--muted);max-width:30em}
+.teaser-imgs{display:flex;gap:14px;justify-content:center;width:100%;max-width:520px}
+.teaser-imgs div{position:relative;flex:1;aspect-ratio:1;overflow:hidden;border-radius:4px;background:var(--tile)}
+.teaser-imgs img{width:100%;height:100%;object-fit:cover;filter:blur(16px) brightness(.85);transform:scale(1.25)}
+.teaser-imgs span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--serif);font-size:3.2rem;color:#FFF8EE;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.teaser-cd{font-family:var(--serif);font-style:italic;color:var(--accent);font-size:1.15rem}
+.teaser-cd b{font-style:normal;font-variant-numeric:tabular-nums;font-weight:500;font-size:1.5rem;margin-left:6px}
 /* Animation d'arrivée sur le site */
 @media (prefers-reduced-motion:no-preference){
   .hv{animation:riseIn .9s cubic-bezier(.2,.7,.2,1) both}.hv-1{animation-delay:.1s}.hv-2{animation-delay:.3s}
@@ -664,6 +675,10 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   const todayIso = (()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
   const DATED = {};
   // RUPTURE : produit indisponible certains jours (off), commandable les autres jours
+  // SUSPENSE : les éditions de décembre se dévoilent le 3 décembre à 18h
+  const REVEAL = new Date(2026,11,3,18,0,0).getTime();
+  const TEASE = Date.now() < REVEAL;
+  if(TEASE){ const k=FAMILIES.findIndex(f=>f.title==="Éditions de décembre"); if(k>=0) FAMILIES.splice(k,1); }
   FAMILIES.forEach(f=>f.items.forEach(it=>{ if(it.off && !it.dates && !it.from){ const L=[], d=new Date(todayIso+"T12:00:00"); for(let i=0;i<120;i++){ const x=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); if(!it.off.includes(x)) L.push(x); d.setDate(d.getDate()+1);} it.dates=L; } }));
   FAMILIES.forEach(f=>f.items.forEach(it=>{ if(it.from && !it.dates){ const L=[], d=new Date(it.from+"T12:00:00"); for(let i=0;i<120;i++){ L.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")); d.setDate(d.getDate()+1);} it.dates=L; } }));
   const EXPIRED = [];
@@ -676,6 +691,15 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
 
   const cat = document.getElementById("catalogue");
   cat.innerHTML = ""; // enlève la carte en texte, remplacée par les fiches
+  if(TEASE){
+    const t=document.createElement("div"); t.className="teaser";
+    t.innerHTML=`<span class="teaser-tag">Édition de Noël</span><h3>Deux nouveaux cookies arrivent ce soir…</h3><p>Un trésor caché au cœur, quelque chose qui fond. On ne vous en dit pas plus.</p><div class="teaser-imgs"><div><img src="/img/cookies/cookie-rocher-dor.webp" alt=""><span>?</span></div><div><img src="/img/cookies/cookie-smores.webp" alt=""><span>?</span></div></div><div class="teaser-cd">Révélation à 18h <b id="teaserCd"></b></div>`;
+    cat.appendChild(t);
+    const cd=t.querySelector("#teaserCd");
+    const tick=()=>{ const r=REVEAL-Date.now(); if(r<=0){ location.reload(); return; } const h=Math.floor(r/3600000), m=Math.floor(r%3600000/60000), sec=Math.floor(r%60000/1000); cd.textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"); };
+    tick(); setInterval(tick,1000);
+    const hn=document.querySelector(".hero-new"); if(hn) hn.innerHTML='<span class="spark">✨</span> Surprise ce soir à 18h…';
+  }
   FAMILIES.forEach(f=>{
     const fam = document.createElement("div"); fam.className="family"+(f.feature?" feature":"");
     fam.innerHTML = `<div class="family-head"><h3>${f.title}</h3><span class="rule"></span><small>${f.info}</small></div><div class="grid"></div>`;
@@ -986,6 +1010,7 @@ Total : ${eur(T.total)}${T.feeTxt==="Sur demande"?" + livraison à confirmer":""
   var KEY = "lc_promo_decembre";
   var d = new Date(), iso = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   if (iso > FIN) return;
+  if (Date.now() < new Date(2026,11,3,18,0,0).getTime()) return; // pas de pop-up avant la révélation de 18h
   try { if (localStorage.getItem(KEY) === iso) return; } catch(e) {}
   var card = [].slice.call(document.querySelectorAll("article.card")).filter(function(c){ return /Rocher d'Or/.test(c.textContent); })[0];
   if (!card) return;
