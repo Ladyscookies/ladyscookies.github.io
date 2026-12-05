@@ -567,7 +567,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     {title:"Tarte Cookie", info:"20 cm · 8 parts", items:[
       {id:"tarte", img:"tarte", name:"Tarte Cookie", meta:"Compose ta tarte avec tes parfums préférés", price:22, box:8, unit:"parts", mix:true, off:["2026-11-26","2026-11-27","2026-12-05"],
        options:["Pistache","Pistache chocolat blanc","Kinder White","Spéculoos","Raffaello","Nutella","Framboise Pistache","Framboise Chocolat Blanc","Framboise Raffaello","Caramel"].filter(o=>!(["2026-12-04","2026-12-05"].includes(new Date().toLocaleDateString("fr-CA")) && /Framboise/.test(o))),
-       warn:({"2026-11-26":"En rupture ce soir et demain (jeudi 26 et vendredi 27 novembre), disponible à partir de samedi 28. ","2026-11-27":"En rupture ce soir (vendredi 27 novembre), disponible à partir de demain samedi. ","2026-12-05":"En rupture ce soir (samedi 5 décembre), disponible à partir de demain. "}[new Date().toLocaleDateString("fr-CA")]||"")+"Avec de la framboise : se conserve au réfrigérateur, 2 jours maximum."}]}
+       note:({"2026-12-05":"En rupture ce soir (samedi 5 décembre), disponible à partir de demain."}[new Date().toLocaleDateString("fr-CA")]||""), warn:"Avec de la framboise : se conserve au réfrigérateur, 2 jours maximum."}]}
   ];
 
   let cart = [];
@@ -598,7 +598,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
         <div class="title-row"><div><h4>${it.name}</h4><div class="meta">${it.meta}</div></div><div class="price">${eur(it.price)}</div></div>
         ${sizesHTML}
         <div class="mix">${it.options.map((o,i)=>`<div class="mixrow"><span>${o}</span><div class="qty"><button type="button" data-i="${i}" data-d="-1" aria-label="Retirer un ${o}">−</button><span id="mx_${it.id}_${i}">0</span><button type="button" data-i="${i}" data-d="1" aria-label="Ajouter un ${o}">+</button></div></div>`).join("")}</div>
-        <p class="warn" hidden>${it.warn||""}</p>
+        ${it.note?`<p class="warn">${it.note}</p>`:""}<p class="warn" hidden>${it.warn||""}</p>
         <div class="actions"><span class="fill" id="fill_${it.id}">0 / ${it.box} ${it.unit||"cookies"}</span><button type="button" class="add" disabled>Ajouter</button></div>
         ${mixHTML(it)}
       </div>`;
@@ -645,7 +645,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
       <div class="body">
         <div class="title-row"><div><h4>${it.name}</h4><div class="meta">${it.meta}</div></div><div class="price">${eur(it.price)}</div></div>
         <div class="chips">${it.options.map((o,i)=>`<button type="button" class="chip" aria-pressed="false" data-i="${i}">${o}</button>`).join("")}</div>
-        <p class="warn" hidden>${it.warn||""}</p>
+        ${it.note?`<p class="warn">${it.note}</p>`:""}<p class="warn" hidden>${it.warn||""}</p>
         <div class="actions"><span class="fill">0 / ${it.pick} parfums</span><button type="button" class="add" disabled>Ajouter</button></div>
         ${mixHTML(it)}
       </div>`;
