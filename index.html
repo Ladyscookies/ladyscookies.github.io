@@ -456,7 +456,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
           </div>
           <p class="note" id="retraitNote">L'adresse exacte du retrait à Boissy-Saint-Léger t'est communiquée à la confirmation.</p>
           <div class="two">
-            <div class="field" style="grid-column:1/-1"><span class="lbl">Date souhaitée</span><input id="date" type="hidden"><div class="cal" id="cal" aria-label="Choisir une date"></div></div>
+            <div class="field" style="grid-column:1/-1"><span class="lbl">Date souhaitée</span><input id="date" type="hidden"><div class="cal" id="cal" aria-label="Choisir une date"></div><p class="warn" id="calNote" hidden></p></div>
             <div class="field"><label for="heure">Heure souhaitée</label><select id="heure" disabled><option value="">Choisis d'abord une date</option></select><p class="slot-hint" id="slotHint">Du mercredi au vendredi : de 20h30 à 23h.<br>Samedi et dimanche : de 9h à minuit.<br>Fermé le lundi et le mardi.</p></div>
             <p class="lead-note" style="grid-column:1/-1">Commande au minimum 2h30 à l'avance : les créneaux trop proches ne sont pas proposés.</p>
           </div>
@@ -898,6 +898,9 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     else { mn.textContent = "Minimum de commande : 8 € en retrait, 10 € en livraison."; mn.classList.remove("warn"); }
     const AL = allowedDates();
     if(AL && $("date").value && !AL.includes($("date").value)){ $("date").value=""; $("heure").innerHTML='<option value="">Choisis une heure</option>'; $("heure").disabled=true; }
+    { const cn=$("calNote"), blocked=cart.filter(c=>{const d=datedOf(c); return d && !d.includes(todayIso);}).map(c=>c.name);
+      if(blocked.length && (slots(new Date(todayIso+"T12:00:00").getDay(),todayIso)||[]).length){ cn.textContent="Aujourd'hui n'est pas disponible car ton panier contient : "+[...new Set(blocked)].join(", ")+" (en rupture aujourd'hui). Retire-le du panier pour commander pour aujourd'hui, ou choisis une autre date."; cn.hidden=false; }
+      else cn.hidden=true; }
     if(AL && AL.length){ const v0=new Date(AL.find(x=>x>=todayIso)||AL[0]); if(!$("date").value) view=new Date(v0.getFullYear(),v0.getMonth(),1); }
     if(typeof view!=="undefined") drawCal();
   }
