@@ -173,6 +173,16 @@ section{padding-block:72px}
 .promo-go{margin-top:6px;background:var(--accent);color:var(--accent-fg);border:0;border-radius:2px;padding:14px 18px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;font-weight:500;cursor:pointer}
 .promo-later{background:none;border:0;color:var(--muted);font-size:.85rem;text-decoration:underline;cursor:pointer;padding:4px}
 @media (prefers-reduced-motion:reduce){.promo-bg,.promo{transition:none}}
+/* Petite carte discrète Éditions de décembre */
+.toast-ed{position:fixed;z-index:80;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin:auto;max-width:420px;display:flex;align-items:center;gap:12px;background:var(--surface);color:var(--fg);border:1.5px solid var(--accent);border-radius:12px;padding:8px 8px 8px 8px;box-shadow:0 10px 30px rgba(0,0,0,.18);opacity:0;transform:translateY(20px);transition:opacity .35s ease,transform .35s ease}
+.toast-ed.show{opacity:1;transform:none}
+.toast-ed img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none}
+.toast-ed div{flex:1;display:grid;gap:2px;min-width:0}
+.toast-ed b{font-family:var(--serif);color:var(--accent);font-size:1.05rem;line-height:1.1}
+.toast-ed span{font-size:.82rem;color:var(--muted);line-height:1.3}
+.toast-go{flex:none;background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:10px 14px;font-size:.85rem;cursor:pointer;min-height:40px}
+.toast-x{flex:none;background:none;border:0;color:var(--muted);font-size:1.4rem;width:36px;height:40px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.toast-ed{transition:none}}
 /* Suspense avant la révélation des éditions */
 .teaser{margin:0 0 40px;border:2px solid var(--accent);border-radius:6px;background:var(--surface);padding:28px 20px;text-align:center;display:grid;gap:14px;justify-items:center}
 .teaser-tag{background:var(--accent);color:var(--accent-fg);font-family:var(--serif);font-style:italic;font-size:1rem;padding:6px 14px;border-radius:2px}
@@ -1034,38 +1044,60 @@ Total : ${eur(T.total)}${T.feeTxt==="Sur demande"?" + livraison à confirmer":""
 <nav class="drawer" id="drawer" aria-label="Menu" aria-hidden="true"><button class="close" type="button" aria-label="Fermer le menu" id="drawerClose">×</button><img src="/img/logo-ladys-cookies.webp" alt="Lady's Cookies"><a href="#cookies">La carte</a><a href="#commander">Commander</a><a href="qui-sommes-nous.html">Qui sommes-nous</a><a href="evenements.html">Événements</a><a href="ma-carte.html">Ma carte fidélité</a><a href="conservation.html">Conservation</a><a href="allergenes.html">Allergènes</a><a href="#infos">Infos pratiques</a><a href="mentions-legales.html">Mentions légales</a><a href="cgv.html">CGV</a></nav>
 <script>(function(){var d=document.getElementById('drawer'),b=document.getElementById('drawerBg'),o=document.getElementById('menuBtn');function s(v){d.classList.toggle('open',v);b.classList.toggle('open',v);o.setAttribute('aria-expanded',v);d.setAttribute('aria-hidden',!v);}o.onclick=function(){s(true)};b.onclick=function(){s(false)};document.getElementById('drawerClose').onclick=function(){s(false)};d.querySelectorAll('a').forEach(function(x){x.addEventListener('click',function(){s(false)})});document.addEventListener('keydown',function(e){if(e.key==='Escape')s(false)});})();</script>
 <script>
-// POP-UP NOUVEAUTÉ : s'affiche une fois par jour à l'arrivée sur le site, jusqu'à la date de fin
+// POP-UPS
+// 1) MARCHE : jour de marché de Noël -> grand pop-up (une fois par jour)
+// 2) ÉDITIONS DE DÉCEMBRE : petite carte discrète en bas de l'écran (une fois par jour), jusqu'à la date de fin
 (function(){
-  var FIN = "2026-12-31"; // dernier jour d'affichage du pop-up
-  var KEY = "lc_promo_decembre";
+  var MARCHES = {
+    "2026-12-18": { titre: "On est au marché de Noël !", texte: "Retrouvez nos cookies faits maison au marché de Noël de l'UPEC, aujourd'hui à partir de 16h. Venez goûter, on vous attend !", quand: "Vendredi 18 décembre · dès 16h", photo: "img/marche-noel.webp", commandes: "Commandes en ligne ce soir à partir de 21h" }
+  };
+  var FIN = "2026-12-31";
   var d = new Date(), iso = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  function seen(k){ try { return localStorage.getItem(k) === iso; } catch(e){ return false; } }
+  function mark(k){ try { localStorage.setItem(k, iso); } catch(e){} }
+
+  var m = MARCHES[iso];
+  if (m) {
+    var KM = "lc_marche";
+    if (seen(KM)) return;
+    var bg = document.createElement("div"); bg.className = "promo-bg";
+    bg.innerHTML = '<div class="promo" role="dialog" aria-modal="true" aria-labelledby="promoT">'
+      + '<div class="promo-photo"><img src="'+m.photo+'" alt="Cookies Lady\'s Cookies"><span class="promo-tag">Aujourd\'hui</span>'
+      + '<button type="button" class="promo-x" aria-label="Fermer">×</button></div>'
+      + '<div class="promo-body"><h3 id="promoT">'+m.titre+'</h3><p>'+m.texte+'</p>'
+      + '<div class="promo-when">'+m.quand+'</div>'
+      + (m.commandes ? '<p>'+m.commandes+'</p>' : '')
+      + '<button type="button" class="promo-go">J\'ai compris</button></div></div>';
+    var closeM = function(){ mark(KM); bg.classList.remove("show"); setTimeout(function(){ bg.remove(); }, 350); document.removeEventListener("keydown", escM); };
+    var escM = function(e){ if (e.key === "Escape") closeM(); };
+    bg.addEventListener("click", function(e){ if (e.target === bg) closeM(); });
+    setTimeout(function(){
+      document.body.appendChild(bg);
+      bg.querySelector(".promo-x").onclick = closeM;
+      bg.querySelector(".promo-go").onclick = closeM;
+      document.addEventListener("keydown", escM);
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ bg.classList.add("show"); bg.querySelector(".promo-go").focus({preventScroll:true}); }); });
+    }, 1500);
+    return;
+  }
+
   if (iso > FIN) return;
-  if (Date.now() < new Date(2026,11,3,18,0,0).getTime()) return; // pas de pop-up avant la révélation de 18h
-  try { if (localStorage.getItem(KEY) === iso) return; } catch(e) {}
+  var KE = "lc_promo_decembre";
+  if (seen(KE)) return;
   var card = [].slice.call(document.querySelectorAll("article.card")).filter(function(c){ return /Golden Rocher/.test(c.textContent); })[0];
   if (!card) return;
-  var img = card.querySelector("img"), prix = card.querySelector(".price");
-  var dispo = "Seulement en décembre";
-  var bg = document.createElement("div"); bg.className = "promo-bg";
-  bg.innerHTML = '<div class="promo" role="dialog" aria-modal="true" aria-labelledby="promoT">'
-    + '<div class="promo-photo">' + (img ? '<img src="'+img.src+'" alt="Cookie Golden Rocher Lady\'s Cookies">' : '') + '<span class="promo-tag">Éditions de décembre</span>'
-    + '<button type="button" class="promo-x" aria-label="Fermer">×</button></div>'
-    + '<div class="promo-body"><h3 id="promoT">Golden Rocher &amp; S\'mores</h3>'
-    + '<p>Un Ferrero Rocher entier caché au cœur du cookie, et des guimauves fondantes au chocolat Milka. Nos deux éditions limitées de décembre.</p>'
-    + '<div class="promo-when">' + dispo + (prix ? ' · ' + prix.textContent.trim() : '') + '</div>'
-    + '<button type="button" class="promo-go">Je les découvre</button>'
-    + '<button type="button" class="promo-later">Plus tard</button></div></div>';
-  function close(){ try { localStorage.setItem(KEY, iso); } catch(e) {} bg.classList.remove("show"); setTimeout(function(){ bg.remove(); }, 350); document.removeEventListener("keydown", esc); }
-  function esc(e){ if (e.key === "Escape") close(); }
-  bg.addEventListener("click", function(e){ if (e.target === bg) close(); });
+  var img = card.querySelector("img");
+  var t = document.createElement("div"); t.className = "toast-ed"; t.setAttribute("role","status");
+  t.innerHTML = (img ? '<img src="'+img.src+'" alt="">' : '')
+    + '<div><b>Éditions de décembre</b><span>Golden Rocher &amp; S\'mores, en édition limitée</span></div>'
+    + '<button type="button" class="toast-go">Voir</button><button type="button" class="toast-x" aria-label="Fermer">×</button>';
+  var closeT = function(){ mark(KE); t.classList.remove("show"); setTimeout(function(){ t.remove(); }, 350); };
   setTimeout(function(){
-    document.body.appendChild(bg);
-    bg.querySelector(".promo-x").onclick = close;
-    bg.querySelector(".promo-later").onclick = close;
-    bg.querySelector(".promo-go").onclick = function(){ close(); card.scrollIntoView({behavior:"smooth", block:"center"}); };
-    document.addEventListener("keydown", esc);
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ bg.classList.add("show"); bg.querySelector(".promo-go").focus({preventScroll:true}); }); });
-  }, 2200);
+    document.body.appendChild(t);
+    t.querySelector(".toast-x").onclick = closeT;
+    t.querySelector(".toast-go").onclick = function(){ closeT(); card.scrollIntoView({behavior:"smooth", block:"center"}); };
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ t.classList.add("show"); }); });
+  }, 3500);
 })();
 </script>
 <script>// Lien direct vers un cookie (ex. ladyscookies.fr/#bombe) depuis les autres pages
