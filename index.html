@@ -157,6 +157,15 @@ section{padding-block:72px}
 .soldout span{font-family:var(--serif);font-style:italic;font-size:1rem}
 .ville-help{display:block;margin-top:6px;font-size:.85rem;color:var(--muted);line-height:1.4}
 .ville-help a{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.adr-wrap{position:relative}
+.adr-list{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px 0;list-style:none;background:var(--surface);border:1px solid var(--hair);border-radius:4px;box-shadow:0 8px 24px rgba(26,11,14,.18);max-height:280px;overflow:auto}
+.adr-list li{padding:10px 14px;cursor:pointer;line-height:1.3}
+.adr-list li small{display:block;color:var(--muted);font-size:.85rem}
+.adr-list li[aria-selected="true"],.adr-list li:hover{background:var(--line)}
+.adr-zone{margin-top:8px;padding:10px 12px;border-radius:4px;border:1px solid var(--line);font-size:.92rem;line-height:1.4}
+.adr-zone.ok{border-color:var(--hair)}
+.adr-zone.ko{border-color:var(--accent);color:var(--accent)}
+.adr-zone a{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 /* Pop-up nouveauté */
 .promo-bg{position:fixed;inset:0;z-index:90;background:rgba(26,11,14,.55);display:grid;place-items:center;padding:16px;opacity:0;transition:opacity .35s ease}
 .promo-bg.show{opacity:1}
@@ -462,8 +471,8 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
             </div>
           </div>
           <div id="livraisonFields" hidden style="display:grid;gap:14px">
-            <div class="field"><label for="ville">Ville</label><select id="ville"></select><small class="ville-help">Ta ville n'est pas dans la liste ? Envoie-nous un message au <a href="sms:+33621374392">06 21 37 43 92</a>.</small></div>
-            <div class="field"><label for="adresse">Adresse complète</label><input id="adresse" autocomplete="street-address" placeholder="12 rue des Lilas, 94000 Créteil"></div>
+            <div class="field"><label for="adresse">Adresse de livraison</label><div class="adr-wrap"><input id="adresse" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="adrList" placeholder="Ex. 12 rue des Lilas, Créteil"><ul class="adr-list" id="adrList" role="listbox" hidden></ul></div><small class="ville-help">Tape ton adresse puis choisis-la dans la liste (vérifie bien la ville) : le prix de la livraison se calcule tout seul.</small><div class="adr-zone" id="adrZone" aria-live="polite" hidden></div></div>
+            <div class="field"><label for="adresseInfo">Complément <span style="font-weight:400;color:var(--muted)">(facultatif)</span></label><input id="adresseInfo" placeholder="Bâtiment, étage, code, interphone…"></div>
           </div>
           <p class="note" id="retraitNote">L'adresse exacte du retrait à Boissy-Saint-Léger t'est communiquée à la confirmation.</p>
           <div class="two">
@@ -766,32 +775,86 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     cat.appendChild(fam);
   });
 
-  const ZONES = [
-    {g:"Val-de-Marne (94)",v:"Limeil-Brévannes",fee:5},{g:"Val-de-Marne (94)",v:"Créteil",fee:5},{g:"Val-de-Marne (94)",v:"Villeneuve-Saint-Georges",fee:5},{g:"Val-de-Marne (94)",v:"Valenton",fee:5},{g:"Val-de-Marne (94)",v:"Bonneuil-sur-Marne",fee:5},
-    {g:"Val-de-Marne (94)",v:"Autre ville du 94 (hors Boissy)",fee:7},
-    {g:"Val-de-Marne (94)",v:"Villecresnes",fee:7},
-    {g:"Essonne (91)",v:"Montgeron",fee:7},{g:"Essonne (91)",v:"Crosne",fee:7},{g:"Essonne (91)",v:"Yerres",fee:7},{g:"Essonne (91)",v:"Brunoy",fee:7},{g:"Essonne (91)",v:"Vigneux-sur-Seine",fee:7},
-    {g:"Seine-et-Marne (77)",v:"Servon",fee:7},{g:"Seine-et-Marne (77)",v:"Brie-Comte-Robert",fee:7}
-  ];
+  // LIVRAISON : la ville est trouvée à partir de l'adresse (Base Adresse Nationale), jamais choisie à la main.
+  const LIVR_5 = ["Limeil-Brévannes","Créteil","Villeneuve-Saint-Georges","Valenton","Bonneuil-sur-Marne"]; // 5 €
+  const LIVR_7_HORS94 = ["Montgeron","Crosne","Yerres","Brunoy","Vigneux-sur-Seine","Servon","Brie-Comte-Robert"]; // 7 € (+ tout le 94)
+  const SANS_LIVRAISON = ["Boissy-Saint-Léger"]; // retrait uniquement
+  const normV = x=>(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const inL = (L,v)=>L.some(x=>normV(x)===normV(v));
+  // Zone d'une adresse : {v:ville, cp, fee} ; fee null = hors zone ; retrait = true pour Boissy
+  function zoneOf(city, cp){
+    if(inL(SANS_LIVRAISON,city)) return {v:city,cp,fee:null,retrait:true};
+    if(inL(LIVR_5,city)) return {v:city,cp,fee:5};
+    if(/^94/.test(cp||"") || inL(LIVR_7_HORS94,city)) return {v:city,cp,fee:7};
+    return {v:city,cp,fee:null};
+  }
+  let ADR = null; // adresse choisie dans la liste : {label, v, cp, fee, retrait}
   const $ = id=>document.getElementById(id);
-  const ville = $("ville");
   // DATES OÙ LA LIVRAISON EST OFFERTE (ex. "2026-11-13")
   const LIVRAISON_OFFERTE = [];
   const todayIsoF = ()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-  const feeOf = z=>{ if(z.fee==null) return null; const d=($("date")&&$("date").value)||todayIsoF(); return LIVRAISON_OFFERTE.includes(d) ? 0 : z.fee; };
-  function fillVilles(){
-    const cur = ville.value;
-    let html="", grp=null;
-    ZONES.forEach((z,i)=>{ if(z.g!==grp){ if(grp!==null) html+="</optgroup>"; grp=z.g; html+=`<optgroup label="${z.g}">`; } const f=feeOf(z); html+=`<option value="${i}">${z.v}${f===0?" · livraison offerte":f!=null?" · "+f+" €":" · sur demande"}</option>`; });
-    ville.innerHTML = html+"</optgroup>";
-    if(cur) ville.value = cur;
+  const feeOf = z=>{ if(!z || z.fee==null) return null; const d=($("date")&&$("date").value)||todayIsoF(); return LIVRAISON_OFFERTE.includes(d) ? 0 : z.fee; };
+  const adrIn = $("adresse"), adrList = $("adrList"), adrZone = $("adrZone");
+  const SMS_LINK = '<a href="sms:+33621374392">06 21 37 43 92</a>';
+  function fillVilles(){ // affiche la ville trouvée et le prix
+    if(!ADR){ adrZone.hidden = true; return; }
+    const f = feeOf(ADR); adrZone.hidden = false;
+    if(ADR.retrait){ adrZone.className="adr-zone ko"; adrZone.innerHTML = "Pas de livraison à "+ADR.v+" : choisis <strong>Retrait à Boissy</strong> (gratuit)."; }
+    else if(f==null){ adrZone.className="adr-zone ko"; adrZone.innerHTML = (ADR.approx&&!CP_SECOURS[ADR.cp]?"Le code postal "+ADR.cp:ADR.v+" ("+ADR.cp+")")+" n'est pas dans notre zone de livraison. Envoie-nous un message au "+SMS_LINK+" et on voit ensemble."; }
+    else { adrZone.className="adr-zone ok"; adrZone.innerHTML = "📍 Livraison à <strong>"+ADR.v+"</strong> ("+ADR.cp+") : <strong>"+(f===0?"offerte":f+" €")+"</strong>"+(ADR.approx?" <small>(à confirmer par SMS)</small>":""); }
   }
+  // Suggestions d'adresses (API Adresse de l'IGN, gratuite, sans clé)
+  let adrRes = [], adrIdx = -1, adrTimer = null, adrSeq = 0;
+  const escH = x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function adrClose(){ adrList.hidden = true; adrIn.setAttribute("aria-expanded","false"); adrIdx=-1; }
+  function adrShow(){
+    if(!adrRes.length){ adrClose(); return; }
+    adrList.innerHTML = adrRes.map((r,i)=>`<li role="option" id="adrOpt${i}" data-i="${i}" aria-selected="${i===adrIdx}">${escH(r.name)}<small>${escH(r.postcode)} ${escH(r.city)}</small></li>`).join("");
+    adrList.hidden = false; adrIn.setAttribute("aria-expanded","true");
+  }
+  function adrPick(i){
+    const r = adrRes[i]; if(!r) return;
+    ADR = Object.assign(zoneOf(r.city, r.postcode), {label: r.label});
+    adrIn.value = r.label; adrClose(); fillVilles(); render();
+    if(!r.housenumber){ adrZone.innerHTML += "<br><small>Pense à ajouter ton numéro de rue au début de l'adresse.</small>"; adrIn.focus(); adrIn.setSelectionRange(0,0); }
+  }
+  // Secours si le service d'adresses ne répond pas : on lit le code postal tapé
+  const CP_SECOURS = {"94450":"Limeil-Brévannes","94000":"Créteil","94190":"Villeneuve-Saint-Georges","94460":"Valenton","94380":"Bonneuil-sur-Marne","94470":"Boissy-Saint-Léger","91230":"Montgeron","91560":"Crosne","91330":"Yerres","91270":"Vigneux-sur-Seine"};
+  function adrSecours(){
+    const m = adrIn.value.match(/\b(\d{5})\b/);
+    if(!m){ ADR=null; adrZone.hidden=false; adrZone.className="adr-zone ko"; adrZone.innerHTML="Ajoute ton code postal à l'adresse (ex. 94000 Créteil) pour calculer la livraison."; return; }
+    const cp=m[1], v=CP_SECOURS[cp]||("ta ville");
+    ADR = Object.assign(zoneOf(CP_SECOURS[cp]||"", cp), {v, label: adrIn.value.trim(), approx:true});
+    fillVilles(); render();
+  }
+  async function adrSearch(){
+    const q = adrIn.value.trim(), seq = ++adrSeq;
+    if(q.length < 4){ adrRes=[]; adrClose(); return; }
+    try{
+      const u = "https://data.geopf.fr/geocodage/search?index=address&autocomplete=1&limit=6&lat=48.75&lon=2.5&q="+encodeURIComponent(q);
+      const r = await fetch(u); if(!r.ok) throw 0;
+      const j = await r.json(); if(seq!==adrSeq) return;
+      adrRes = (j.features||[]).map(f=>f.properties).filter(p=>p && p.city && p.postcode);
+      adrIdx = -1; adrShow();
+    }catch(e){ if(seq===adrSeq){ adrRes=[]; adrClose(); adrSecours(); } }
+  }
+  // On garde la ville trouvée tant que le code postal et la ville restent dans le champ (ex. ajout du numéro)
+  const adrGarde = ()=>ADR && !ADR.approx && normV(adrIn.value).includes(normV(ADR.cp+" "+ADR.v));
+  adrIn.addEventListener("input",()=>{ if(!adrGarde()) ADR=null; fillVilles(); render(); clearTimeout(adrTimer); adrTimer=setTimeout(adrSearch,250); });
+  adrIn.addEventListener("keydown",e=>{
+    if(adrList.hidden) return;
+    if(e.key==="ArrowDown"){ e.preventDefault(); adrIdx=Math.min(adrIdx+1,adrRes.length-1); adrShow(); }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); adrIdx=Math.max(adrIdx-1,0); adrShow(); }
+    else if(e.key==="Enter" && adrIdx>=0){ e.preventDefault(); adrPick(adrIdx); }
+    else if(e.key==="Escape"){ adrClose(); }
+  });
+  adrList.addEventListener("mousedown",e=>{ const li=e.target.closest("li"); if(li){ e.preventDefault(); adrPick(+li.dataset.i); } });
+  adrIn.addEventListener("blur",()=>setTimeout(adrClose,150));
   fillVilles();
   const mode = ()=>document.querySelector('input[name="mode"]:checked').value;
   document.querySelectorAll('input[name="mode"]').forEach(r=>r.onchange=()=>{
     $("livraisonFields").hidden = mode()!=="livraison"; $("retraitNote").hidden = mode()==="livraison"; render(); if(typeof drawCal==="function"){ drawCal(); fillSlots(); }
   });
-  ville.onchange=render;
 
   const t = new Date(); t.setDate(t.getDate()+1);
   // Calendrier : lundi, mardi et jours passés grisés ; heures selon le jour
@@ -930,7 +993,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   function totals(){
     const sub = cart.reduce((s,c)=>s+c.price*c.qty,0);
     let fee=0, feeTxt="Gratuit";
-    if(mode()==="livraison"){ const z=ZONES[+ville.value], f=feeOf(z); if(f==null){feeTxt="Sur demande"} else if(f===0){feeTxt="Offerte"} else {fee=f;feeTxt=eur(f)} }
+    if(mode()==="livraison"){ const f=feeOf(ADR); if(f==null){feeTxt=!ADR?"Selon l'adresse":ADR.retrait?"Retrait seulement":"Hors zone"} else if(f===0){feeTxt="Offerte"} else {fee=f;feeTxt=eur(f)} }
     return {sub,fee,feeTxt,total:sub+fee};
   }
 
@@ -942,7 +1005,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     const T = totals();
     $("subtotal").textContent=eur(T.sub); $("deliv").textContent=T.feeTxt;
     $("delivLbl").textContent = mode()==="livraison" ? "Livraison" : "Retrait à Boissy";
-    $("total").textContent = eur(T.total) + (T.feeTxt==="Sur demande"?" + livraison":"");
+    $("total").textContent = eur(T.total) + (mode()==="livraison"&&!ADR?" + livraison":"");
     const n = cart.reduce((s,c)=>s+c.qty,0);
     $("pillCount").textContent = n ? eur(T.sub) : "0";
     const MIN = mode()==="livraison" ? 10 : 8, mn = $("minNote");
@@ -982,7 +1045,12 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     const tel=$("tel").value.trim();
     if(!tel) miss.push("ton téléphone");
     else if(!/^0[67]\d{8}$/.test(tel.replace(/\D/g,""))) miss.push("un numéro de portable valide (06 ou 07, 10 chiffres)");
-    if(mode()==="livraison" && !$("adresse").value.trim()) miss.push("ton adresse de livraison");
+    if(mode()==="livraison"){
+      if(!$("adresse").value.trim()) miss.push("ton adresse de livraison");
+      else if(!ADR){ err.innerHTML="Choisis ton adresse dans la liste qui s'affiche sous le champ (vérifie bien la ville) pour qu'on calcule la livraison."; err.hidden=false; adrIn.focus(); adrSearch(); return; }
+      else if(ADR.retrait){ err.textContent="Pas de livraison à "+ADR.v+" : choisis « Retrait à Boissy » (gratuit)."; err.hidden=false; return; }
+      else if(feeOf(ADR)==null){ err.innerHTML="Ton adresse n'est pas dans notre zone de livraison. Envoie-nous un message au "+SMS_LINK+"."; err.hidden=false; return; }
+    }
     if(!$("cgvOk").checked) miss.push("ton accord avec les conditions générales de vente (case à cocher)");
     if(!$("date").value) miss.push("la date souhaitée");
     else if(allowedDates() && !allowedDates().includes($("date").value)){ err.textContent=datedNames()+" : pas disponible à cette date. Choisis une date proposée dans le calendrier ou retire-le du panier."; err.hidden=false; return; }
@@ -1015,8 +1083,8 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     const data = {
       numero:num, prenom:$("prenom").value.trim(), telephone:tel.replace(/\D/g,""),
       articles, mode: livraison?"Livraison":"Retrait",
-      ville: livraison?ZONES[+ville.value].v:"Boissy-Saint-Léger",
-      adresse: livraison?$("adresse").value.trim():"",
+      ville: livraison?ADR.v:"Boissy-Saint-Léger",
+      adresse: livraison?adrIn.value.trim()+($("adresseInfo").value.trim()?" – "+$("adresseInfo").value.trim():""):"",
       frais_livraison: livraison?T.feeTxt:"0",
       sous_total: T.sub.toFixed(2).replace(".",","), total: T.total.toFixed(2).replace(".",","),
       date: $("date").value.split("-").reverse().join("/"), heure: +$("heure").value.slice(0,2)>=24 ? slotLabel($("heure").value) : ($("heure").value||""),
@@ -1043,7 +1111,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
 ${livraison?`Livraison – ${data.ville} (${T.feeTxt})\nAdresse : ${data.adresse}`:"Retrait à Boissy-Saint-Léger (gratuit)"}
 Le ${frDate($("date").value)}${data.heure?" à "+data.heure:""}${data.precision?"\nPrécision : "+data.precision:""}
 
-Total : ${eur(T.total)}${T.feeTxt==="Sur demande"?" + livraison à confirmer":""}`;
+Total : ${eur(T.total)}${ADR&&ADR.approx?" (livraison à confirmer)":""}`;
     $("doneName").textContent=data.prenom; $("doneNum").textContent=num; $("doneTel").textContent=tel;
     // Carte fidélité après la commande
     (function(telN, sub){
