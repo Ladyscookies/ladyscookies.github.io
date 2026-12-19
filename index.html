@@ -471,8 +471,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
             </div>
           </div>
           <div id="livraisonFields" hidden style="display:grid;gap:14px">
-            <div class="field"><label for="adresse">Adresse de livraison</label><div class="adr-wrap"><input id="adresse" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="adrList" placeholder="Ex. 12 rue des Lilas, Créteil"><ul class="adr-list" id="adrList" role="listbox" hidden></ul></div><small class="ville-help">Tape ton adresse puis choisis-la dans la liste (vérifie bien la ville) : le prix de la livraison se calcule tout seul.</small><div class="adr-zone" id="adrZone" aria-live="polite" hidden></div><p class="note" style="margin-top:8px">🚗 Je livre en voiture, devant l'adresse indiquée : tu descends récupérer ta commande à mon arrivée. Je ne monte pas dans les étages et je ne me gare pas pour marcher jusqu'à ta porte.</p></div>
-            <div class="field"><label for="adresseInfo">Où t'attendre ? <span style="font-weight:400;color:var(--muted)">(facultatif)</span></label><input id="adresseInfo" placeholder="Ex. devant le portail, entrée du parking, côté rue…"></div>
+            <div class="field"><label for="adresse">Adresse de livraison</label><div class="adr-wrap"><input id="adresse" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="adrList" placeholder="Ex. 12 rue des Lilas, Créteil"><ul class="adr-list" id="adrList" role="listbox" hidden></ul></div><small class="ville-help">Tape ton adresse puis choisis-la dans la liste (vérifie bien la ville) : le prix de la livraison se calcule tout seul.</small><div class="adr-zone" id="adrZone" aria-live="polite" hidden></div></div>
           </div>
           <p class="note" id="retraitNote">L'adresse exacte du retrait à Boissy-Saint-Léger t'est communiquée à la confirmation.</p>
           <div class="two">
@@ -535,7 +534,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
         </div>
         <div><h3>Retrait</h3><p>À Boissy-Saint-Léger. L'adresse exacte et le créneau te sont confirmés avec ta commande.</p></div>
         <div><h3>Livraison</h3>
-          <p>En voiture, devant l'adresse indiquée : tu descends récupérer ta commande (pas de livraison à l'étage).</p>
+          <p style="font-size:.9rem;color:var(--muted)">Livraison en voiture, au plus près de ton adresse : tu me rejoins en bas à mon arrivée.</p>
           <table>
             <tr><td>Limeil-Brévannes, Créteil, Villeneuve-Saint-Georges, Valenton, Bonneuil-sur-Marne</td><td>5 €</td></tr>
             <tr><td>Autres villes du Val-de-Marne (hors Boissy : retrait), Montgeron, Crosne, Yerres, Brunoy, Vigneux-sur-Seine, Servon, Brie-Comte-Robert</td><td>7 €</td></tr>
@@ -1085,7 +1084,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
       numero:num, prenom:$("prenom").value.trim(), telephone:tel.replace(/\D/g,""),
       articles, mode: livraison?"Livraison":"Retrait",
       ville: livraison?ADR.v:"Boissy-Saint-Léger",
-      adresse: livraison?adrIn.value.trim()+($("adresseInfo").value.trim()?" – Où attendre : "+$("adresseInfo").value.trim():""):"",
+      adresse: livraison?adrIn.value.trim():"",
       frais_livraison: livraison?T.feeTxt:"0",
       sous_total: T.sub.toFixed(2).replace(".",","), total: T.total.toFixed(2).replace(".",","),
       date: $("date").value.split("-").reverse().join("/"), heure: +$("heure").value.slice(0,2)>=24 ? slotLabel($("heure").value) : ($("heure").value||""),
