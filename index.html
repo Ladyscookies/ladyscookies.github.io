@@ -536,9 +536,9 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
         <div><h3>Livraison</h3>
           <p style="font-size:.9rem;color:var(--muted)">Livraison en voiture, au plus près de ton adresse : tu me rejoins en bas à mon arrivée. Le prix dépend du temps de trajet depuis Boissy et s'affiche dès que tu choisis ton adresse. Boissy : retrait uniquement.</p>
           <table>
-            <tr><td>Proche de Boissy : Limeil-Brévannes, Créteil, Valenton, Villeneuve-Saint-Georges, Bonneuil, Sucy, Villecresnes, Yerres, Brunoy, Crosne, Servon…</td><td>5 €</td></tr>
-            <tr><td>Un peu plus loin : Montgeron, Saint-Maur, Choisy-le-Roi, Vitry, Alfortville, Thiais, Brie-Comte-Robert…</td><td>7 €</td></tr>
-            <tr><td>Jusqu'à environ 35 min : Vigneux, Champigny, Nogent, Vincennes, Orly, Pontault-Combault…</td><td>10 €</td></tr>
+            <tr><td>Limeil-Brévannes, Créteil, Valenton, Villeneuve-Saint-Georges, Bonneuil, Sucy, Villecresnes</td><td>5 €</td></tr>
+            <tr><td>Montgeron, Yerres, Brunoy, Crosne, Saint-Maur, Maisons-Alfort, Choisy-le-Roi, Vitry, Brie-Comte-Robert, Marolles, Santeny, Servon…</td><td>7 €</td></tr>
+            <tr><td>Jusqu'à environ 35 min : Vigneux, Champigny, Nogent, Vincennes, Orly, Épinay-sous-Sénart, Lésigny, Pontault-Combault…</td><td>10 €</td></tr>
           </table>
         </div>
         <div><h3>Paiement</h3><p>Par carte bancaire, virement, PayPal ou espèces, une fois ta commande confirmée.</p><p><strong style="color:var(--fg);font-weight:500">Minimum de commande</strong> : 8 € en retrait, 10 € en livraison (hors frais de livraison).</p></div>
@@ -779,11 +779,20 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   // LIVRAISON PAR ZONES : temps de trajet en voiture depuis le centre de Boissy (itinéraire IGN, sans trafic :
   // même adresse = même prix à toute heure). Le service IGN compte large (Créteil ≈ 20 min), les seuils en tiennent compte.
   const ORIGINE = [2.5110, 48.7510]; // centre de Boissy-Saint-Léger (pas l'adresse de Sana)
-  const ZONES_TEMPS = [ {max:22, fee:5}, {max:28, fee:7}, {max:35, fee:10} ]; // minutes IGN -> prix ; au-delà = SMS
+  // Prix fixés par Sana pour ces villes (toute la ville au même prix) :
+  const PRIX_VILLE = {
+    5: ["Limeil-Brévannes","Créteil","Valenton","Villeneuve-Saint-Georges","Bonneuil-sur-Marne","Sucy-en-Brie","Villecresnes"],
+    7: ["Marolles-en-Brie","Noiseau","Mandres-les-Roses","Santeny","Ormesson-sur-Marne","La Queue-en-Brie","Périgny","Maisons-Alfort","Crosne","Yerres","Brunoy","Servon","Boussy-Saint-Antoine","Montgeron","Saint-Maur-des-Fossés","Choisy-le-Roi","Vitry-sur-Seine","Alfortville","Thiais","Chennevières-sur-Marne","Chevilly-Larue","Ivry-sur-Seine","Brie-Comte-Robert"],
+    10: ["Épinay-sous-Sénart","Lésigny"]
+  };
+  // Autres villes : selon le temps de trajet (minutes IGN) ; au-delà de 35 = SMS
+  const ZONES_TEMPS = [ {max:28, fee:7}, {max:35, fee:10} ];
   const SANS_LIVRAISON = ["Boissy-Saint-Léger"]; // retrait uniquement
   const normV = x=>(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   function zoneOf(city, cp, min){
     if(SANS_LIVRAISON.some(x=>normV(x)===normV(city))) return {v:city,cp,fee:null,retrait:true};
+    const fixe = Object.keys(PRIX_VILLE).find(f=>PRIX_VILLE[f].some(x=>normV(x)===normV(city)));
+    if(fixe) return {v:city,cp,fee:+fixe,min};
     const z = ZONES_TEMPS.find(z=>min<=z.max);
     return {v:city,cp,fee:z?z.fee:null,min};
   }
