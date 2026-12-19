@@ -860,12 +860,34 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   };
   const slotTime = (iso,x)=>{ const [d,m,y]=[+iso.slice(8,10),+iso.slice(5,7)-1,+iso.slice(0,4)]; return new Date(y,m,d,+x.slice(0,2),+x.slice(3,5)).getTime(); };
   const slotLabel = x=>{ const h=+x.slice(0,2); if(x==="24:00") return "Minuit"; if(h>=24) return (h-24)+"h"+x.slice(3)+" (nuit)"; return x.replace(":","h"); };
+  // CRÉNEAUX DÉJÀ PRIS (lus dans le Google Sheet des commandes) :
+  // une livraison bloque son créneau pour tout le monde, et deux livraisons sont espacées d'au moins 30 min.
+  // Plusieurs retraits peuvent avoir lieu à la même heure. Vide = pas de blocage.
+  const CRENEAUX_API = "";
+  let PRIS = {};
+  const minOf = x=>+x.slice(0,2)*60 + +x.slice(3,5);
+  function slotPris(iso, x){
+    const p=PRIS[iso]; if(!p) return false; const m=minOf(x), L=p.L||[], R=p.R||[];
+    if(mode()==="livraison") return L.some(y=>Math.abs(minOf(y)-m)<30) || R.includes(x);
+    return L.includes(x);
+  }
+  function loadPris(){
+    return new Promise(res=>{
+      if(!CRENEAUX_API) return res(false);
+      const cb='lcPris'+Date.now()+Math.floor(Math.random()*1000), s=document.createElement('script');
+      const done=ok=>{ clearTimeout(to); try{delete window[cb];}catch(x){} s.remove(); res(ok); };
+      const to=setTimeout(()=>done(false),5000);
+      window[cb]=d=>{ if(d && d.pris) PRIS=d.pris; done(true); };
+      s.onerror=()=>done(false);
+      s.src=CRENEAUX_API+"?callback="+cb+"&t="+Date.now(); document.body.appendChild(s);
+    });
+  }
   function openSlots(iso){
     const d=new Date(iso+"T12:00:00"), limit=Date.now()+leadFor(iso)*60000, c=COMPLET[iso];
     const l = mode()==="livraison" ? LIVRAISON_DES[iso] : null;
     if(c==="complet" || l==="complet") return [];
     let s=slots(d.getDay(), iso); if(l && s.length && l>s[0] && l<=s[s.length-1] && !s.includes(l)) s=[...s,l].sort();
-    return s.filter(x=>slotTime(iso,x)>=limit && (!c || x>=c) && (!l || x>=l));
+    return s.filter(x=>slotTime(iso,x)>=limit && (!c || x>=c) && (!l || x>=l) && !slotPris(iso,x));
   }
   // DATES SANS PAIEMENT PAR CARTE
   const CARTE_OFF = ["2026-11-10"];
@@ -881,7 +903,9 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     const v=$("date").value, sel=$("heure");
     if(!v){ sel.disabled=true; return; }
     const wd=new Date(v+"T12:00:00").getDay();
-    sel.innerHTML='<option value="">Choisis une heure</option>'+openSlots(v).map(x=>`<option value="${x}">${slotLabel(x)}</option>`).join("");
+    const keep=sel.value, os=openSlots(v);
+    sel.innerHTML='<option value="">Choisis une heure</option>'+os.map(x=>`<option value="${x}">${slotLabel(x)}</option>`).join("");
+    if(keep && os.includes(keep)) sel.value=keep;
     sel.disabled=false;
   }
   function drawCal(){
@@ -900,6 +924,8 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     cal.querySelectorAll(".cal-day:not([disabled])").forEach(b=>b.onclick=()=>{ $("date").value=b.dataset.v; drawCal(); fillSlots(); });
   }
   drawCal();
+  loadPris().then(ok=>{ if(ok){ drawCal(); fillSlots(); } });
+  setInterval(()=>loadPris().then(ok=>{ if(ok){ drawCal(); fillSlots(); } }), 120000);
 
   function totals(){
     const sub = cart.reduce((s,c)=>s+c.price*c.qty,0);
@@ -973,6 +999,11 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
       err.textContent="Il faut commander au minimum 2h30 à l'avance. Choisis un créneau plus tard."; err.hidden=false; drawCal(); fillSlots(); return;
     }
     if(miss.length){ err.textContent="Il manque : "+miss.join(", ")+"."; err.hidden=false; return; }
+    if(CRENEAUX_API){
+      const h0=$("heure").value; $("sendBtn").disabled=true;
+      await loadPris(); $("sendBtn").disabled=false;
+      if(slotPris($("date").value,h0)){ drawCal(); fillSlots(); err.textContent="Oups, ce créneau vient d'être pris"+(mode()==="livraison"?" (une livraison est déjà prévue à cette heure-là ou juste à côté)":" par une livraison")+". Choisis une autre heure."; err.hidden=false; return; }
+    }
     { const MIN = mode()==="livraison" ? 10 : 8, S = totals().sub;
       if(S < MIN){ err.textContent = "Le minimum de commande est de "+MIN+" € "+(mode()==="livraison"?"en livraison":"en retrait")+" (hors frais de livraison). Il te manque "+eur(MIN-S)+"."; err.hidden=false; return; } }
     err.hidden=true;
