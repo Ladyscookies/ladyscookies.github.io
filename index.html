@@ -500,7 +500,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
             <div><span id="delivLbl">Retrait</span><span id="deliv">Gratuit</span></div>
             <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
           </div>
-          <p class="min-note" id="minNote">Minimum de commande : 8 € en retrait, 10 € en livraison.</p>
+          <p class="min-note" id="minNote">Minimum de commande : 8 € en retrait, 10 € en livraison (20 € pour les livraisons à 10 €).</p>
           <p class="note">Prix en euros. TVA non applicable, art. 293 B du CGI.</p>
           <label class="cgv-ok"><input type="checkbox" id="cgvOk"> <span>J'ai lu et j'accepte les <a href="cgv.html" target="_blank" rel="noopener">conditions générales de vente</a>. Mes cookies étant frais et préparés à la demande, je n'ai pas de droit de rétractation (art. L221-28 du Code de la consommation).</span></label>
           <p class="err" id="err" hidden></p>
@@ -541,7 +541,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
             <tr><td>Jusqu'à environ 35 min : Vigneux, Champigny, Nogent, Vincennes, Orly, Épinay-sous-Sénart, Lésigny, Pontault-Combault…</td><td>10 €</td></tr>
           </table>
         </div>
-        <div><h3>Paiement</h3><p>Par carte bancaire, virement, PayPal ou espèces, une fois ta commande confirmée.</p><p><strong style="color:var(--fg);font-weight:500">Minimum de commande</strong> : 8 € en retrait, 10 € en livraison (hors frais de livraison).</p></div>
+        <div><h3>Paiement</h3><p>Par carte bancaire, virement, PayPal ou espèces, une fois ta commande confirmée.</p><p><strong style="color:var(--fg);font-weight:500">Minimum de commande</strong> : 8 € en retrait, 10 € en livraison, 20 € pour les livraisons à 10 € (hors frais de livraison).</p></div>
       </div>
       <p class="more-links"><a href="allergenes.html">Voir les allergènes</a><a href="conservation.html">Réchauffer et conserver tes cookies</a></p>
     </div>
@@ -796,6 +796,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     const z = ZONES_TEMPS.find(z=>min<=z.max);
     return {v:city,cp,fee:z?z.fee:null,min};
   }
+  const minCommande = ()=> mode()!=="livraison" ? 8 : (ADR && feeOf(ADR)===10 ? 20 : 10); // 20 € min. en zone à 10 €
   let ADR = null; // adresse choisie dans la liste : {label, v, cp, fee, retrait}
   const $ = id=>document.getElementById(id);
   // DATES OÙ LA LIVRAISON EST OFFERTE (ex. "2026-11-13")
@@ -1019,9 +1020,9 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     $("total").textContent = eur(T.total) + (mode()==="livraison"&&(!ADR||ADR.calc)?" + livraison":"");
     const n = cart.reduce((s,c)=>s+c.qty,0);
     $("pillCount").textContent = n ? eur(T.sub) : "0";
-    const MIN = mode()==="livraison" ? 10 : 8, mn = $("minNote");
-    if(T.sub>0 && T.sub<MIN){ mn.textContent = "Minimum "+MIN+" € "+(mode()==="livraison"?"en livraison":"en retrait")+" : encore "+eur(MIN-T.sub)+" à ajouter."; mn.classList.add("warn"); }
-    else { mn.textContent = "Minimum de commande : 8 € en retrait, 10 € en livraison."; mn.classList.remove("warn"); }
+    const MIN = minCommande(), mn = $("minNote");
+    if(T.sub>0 && T.sub<MIN){ mn.textContent = "Minimum "+MIN+" € "+(mode()==="livraison"?(MIN>10?"pour une livraison à 10 €":"en livraison"):"en retrait")+" : encore "+eur(MIN-T.sub)+" à ajouter."; mn.classList.add("warn"); }
+    else { mn.textContent = "Minimum de commande : 8 € en retrait, 10 € en livraison (20 € pour les livraisons à 10 €)."; mn.classList.remove("warn"); }
     const AL = allowedDates();
     if(AL && $("date").value && !AL.includes($("date").value)){ $("date").value=""; $("heure").innerHTML='<option value="">Choisis une heure</option>'; $("heure").disabled=true; }
     { const cn=$("calNote"), blocked=cart.filter(c=>{const d=datedOf(c); return d && !d.includes(todayIso);}).map(c=>c.name);
@@ -1084,8 +1085,8 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
       await loadPris(); $("sendBtn").disabled=false;
       if(slotPris($("date").value,h0)){ drawCal(); fillSlots(); err.textContent="Oups, ce créneau vient d'être pris"+(mode()==="livraison"?" (une livraison est déjà prévue à cette heure-là ou juste à côté)":" par une livraison")+". Choisis une autre heure."; err.hidden=false; return; }
     }
-    { const MIN = mode()==="livraison" ? 10 : 8, S = totals().sub;
-      if(S < MIN){ err.textContent = "Le minimum de commande est de "+MIN+" € "+(mode()==="livraison"?"en livraison":"en retrait")+" (hors frais de livraison). Il te manque "+eur(MIN-S)+"."; err.hidden=false; return; } }
+    { const MIN = minCommande(), S = totals().sub;
+      if(S < MIN){ err.textContent = "Le minimum de commande est de "+MIN+" € "+(mode()==="livraison"?(MIN>10?"pour une livraison à 10 €":"en livraison"):"en retrait")+" (hors frais de livraison). Il te manque "+eur(MIN-S)+"."; err.hidden=false; return; } }
     err.hidden=true;
 
     const T = totals();
