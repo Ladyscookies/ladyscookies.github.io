@@ -884,6 +884,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
   let view = new Date(tom.getFullYear(), tom.getMonth(), 1);
   const isoD = d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   // JOURS D'OUVERTURE EXCEPTIONNELS (un lundi ou un mardi) : date -> [première heure, dernière heure]
+  // Avec une coupure : [début, fin, réouverture, fin]
   const OUVERT = {
     "2026-11-10": ["20:30","23:00"],
     "2026-11-11": ["16:00","23:00"],
@@ -895,13 +896,15 @@ footer a:hover{text-decoration:underline;text-underline-offset:5px}
     "2026-12-13": ["12:00","15:00"],
     "2026-12-19": ["09:00","26:30"],
     "2026-12-24": ["20:30","26:00"],
-    "2026-12-25": ["20:30","26:00"]
+    "2026-12-25": ["20:30","26:00"],
+    "2026-12-26": ["10:00","14:30","21:00","26:00"]
   };
   function slots(wd, iso){
-    let s,e; const X = iso && OUVERT[iso];
-    if(X){ const m=t=>+t.slice(0,2)*60 + +t.slice(3); s=m(X[0]); e=m(X[1]); }
-    else if(wd>=3&&wd<=5){s=20*60+30;e=23*60} else if(wd===0||wd===6){s=9*60;e=23*60+30} else return [];
-    const out=[]; for(let m=s;m<=e;m+=30) out.push(String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")); return out;
+    let s,e; const X = iso && OUVERT[iso], out=[];
+    const add=(a,b)=>{ for(let m=a;m<=b;m+=30) out.push(String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")); };
+    if(X){ const m=t=>+t.slice(0,2)*60 + +t.slice(3); for(let i=0;i<X.length;i+=2) add(m(X[i]),m(X[i+1])); return out; }
+    if(wd>=3&&wd<=5){s=20*60+30;e=23*60} else if(wd===0||wd===6){s=9*60;e=23*60+30} else return [];
+    add(s,e); return out;
   }
   // créneaux encore possibles pour une date (au moins 2h30 après maintenant)
   // CRÉNEAUX COMPLETS : pour une date, l'heure à partir de laquelle on accepte encore des commandes
